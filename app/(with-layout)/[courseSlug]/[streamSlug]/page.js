@@ -11,7 +11,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-export const dynamicParams = false;
+export const dynamicParams = true;
 export const revalidate = 86400; // 24 hours ISR
 
 export async function generateStaticParams() {
@@ -63,7 +63,11 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  notFound();
+  if (response.status === 404) {
+    notFound();
+  }
+
+  throw new Error(`Failed to fetch stream metadata for ${courseSlug}/${streamSlug} (status ${response.status || 'unknown'})`);
 }
 
 // The page component is now an async Server Component
@@ -74,25 +78,19 @@ export default async function StreamDetailPage({ params }) {
   let parentCourseName = '';
 
   // Fetch data directly on the server
-  try {
-    const response = await getStreamBySlug(streamSlug);
-    
-    if (!response.error && response.data) {
-      stream = response.data;
-      
-      // Attempt to find the current course's name
-      const currentCourseInfo = stream.courses?.find(c => c.slug === courseSlug);
-      parentCourseName = currentCourseInfo?.name || formatCourseName(courseSlug);
-    } else {
-      console.warn("Stream not found:", { courseSlug, streamSlug });
-      notFound();
-    }
-  } catch (e) {
-    if (e?.digest?.startsWith('NEXT_')) {
-      throw e;
-    }
-    console.error("Server-side fetch error:", e);
+  const response = await getStreamBySlug(streamSlug);
+
+  if (!response.error && response.data) {
+    stream = response.data;
+
+    // Attempt to find the current course's name
+    const currentCourseInfo = stream.courses?.find(c => c.slug === courseSlug);
+    parentCourseName = currentCourseInfo?.name || formatCourseName(courseSlug);
+  } else if (response.status === 404) {
+    console.warn("Stream not found:", { courseSlug, streamSlug });
     notFound();
+  } else {
+    throw new Error(`Failed to fetch stream ${courseSlug}/${streamSlug} (status ${response.status || 'unknown'})`);
   }
 
   // Handle not found state

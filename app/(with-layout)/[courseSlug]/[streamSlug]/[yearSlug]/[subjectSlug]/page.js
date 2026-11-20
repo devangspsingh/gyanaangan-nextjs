@@ -25,7 +25,10 @@ export async function generateMetadata({ params }) {
     ]);
 
     if (subjectResponse.error || !subjectResponse.data) {
-      notFound();
+      if (subjectResponse.status === 404) {
+        notFound();
+      }
+      throw new Error(`Failed to fetch subject metadata for ${subjectSlug} (status ${subjectResponse.status || 'unknown'})`);
     }
 
     const subject = subjectResponse.data;
@@ -53,7 +56,7 @@ export async function generateMetadata({ params }) {
       throw error;
     }
     console.error('❌ [Subject Page] Error generating metadata:', error);
-    notFound();
+    throw error;
   }
 }
 
@@ -69,10 +72,13 @@ export default async function NestedSubjectDetailPage({ params }) {
       getSpecialPageData(courseSlug, streamSlug, yearSlug)
     ]);
 
-    // Handle subject error -> 404
+    // Handle subject error -> 404 only on real 404; rethrow transient errors so ISR keeps stale cache
     if (subjectResponse.error || !subjectResponse.data) {
-      console.warn('❌ [Subject Page] Subject not found:', subjectSlug);
-      notFound();
+      if (subjectResponse.status === 404) {
+        console.warn('❌ [Subject Page] Subject not found:', subjectSlug);
+        notFound();
+      }
+      throw new Error(`Failed to fetch subject ${subjectSlug} (status ${subjectResponse.status || 'unknown'})`);
     }
 
     const subject = subjectResponse.data;
@@ -219,7 +225,7 @@ export default async function NestedSubjectDetailPage({ params }) {
       throw error;
     }
     console.error('❌ [Subject Page] Unexpected error:', error);
-    notFound();
+    throw error;
   }
 }
 export const dynamic = 'force-static';

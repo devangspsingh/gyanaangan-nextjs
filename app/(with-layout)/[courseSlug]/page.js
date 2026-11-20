@@ -11,7 +11,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-export const dynamicParams = false;
+export const dynamicParams = true;
 export const revalidate = 86400; // 24 hours ISR
 
 export async function generateStaticParams() {
@@ -51,27 +51,25 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  notFound();
+  if (response.status === 404) {
+    notFound();
+  }
+
+  throw new Error(`Failed to fetch course metadata for ${courseSlug} (status ${response.status || 'unknown'})`);
 }
 
 export default async function CourseDetailPage({ params }) {
   const { courseSlug } = await params;
   let course = null;
 
-  try {
-    const response = await getCourseBySlug(courseSlug);
-    if (!response.error && response.data) {
-      course = response.data;
-    } else {
-      console.warn("Course not found:", courseSlug);
-      notFound();
-    }
-  } catch (e) {
-    if (e?.digest?.startsWith('NEXT_')) {
-      throw e;
-    }
-    console.error("Error fetching course:", e);
+  const response = await getCourseBySlug(courseSlug);
+  if (!response.error && response.data) {
+    course = response.data;
+  } else if (response.status === 404) {
+    console.warn("Course not found:", courseSlug);
     notFound();
+  } else {
+    throw new Error(`Failed to fetch course ${courseSlug} (status ${response.status || 'unknown'})`);
   }
 
   const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://gyanaangan.in';

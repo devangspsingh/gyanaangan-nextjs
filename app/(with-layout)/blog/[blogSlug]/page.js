@@ -23,7 +23,10 @@ export async function generateMetadata({ params }) {
   const post = response.data;
 
   if (!post) {
-    notFound();
+    if (response.status === 404) {
+      notFound();
+    }
+    throw new Error(`Failed to fetch blog metadata for ${blogSlug} (status ${response.status || 'unknown'})`);
   }
 
   // Generate dynamic OG image URL
@@ -64,7 +67,10 @@ export default async function BlogPostPage({ params }) {
   const response = await getBlogPostBySlug(blogSlug);
 
   if (!response.data) {
-    notFound();
+    if (response.status === 404) {
+      notFound();
+    }
+    throw new Error(`Failed to fetch blog post ${blogSlug} (status ${response.status || 'unknown'})`);
   }
 
   const post = response.data;

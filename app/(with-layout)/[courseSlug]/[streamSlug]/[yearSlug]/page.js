@@ -20,7 +20,10 @@ export async function generateMetadata({ params }) {
   const response = await getSpecialPageData(courseSlug, streamSlug, yearSlug);
 
   if (response.error || !response.data) {
-    notFound();
+    if (response.status === 404) {
+      notFound();
+    }
+    throw new Error(`Failed to fetch year metadata for ${courseSlug}/${streamSlug}/${yearSlug} (status ${response.status || 'unknown'})`);
   }
 
   const pageData = response.data;
@@ -53,8 +56,11 @@ export default async function SpecialPage({ params }) {
   const response = await getSpecialPageData(courseSlug, streamSlug, yearSlug);
 
   if (response.error || !response.data) {
-    console.warn('❌ [Year Page] Page not found:', { courseSlug, streamSlug, yearSlug });
-    notFound();
+    if (response.status === 404) {
+      console.warn('❌ [Year Page] Page not found:', { courseSlug, streamSlug, yearSlug });
+      notFound();
+    }
+    throw new Error(`Failed to fetch year page for ${courseSlug}/${streamSlug}/${yearSlug} (status ${response.status || 'unknown'})`);
   }
 
   const pageData = response.data;
@@ -196,5 +202,5 @@ export async function generateStaticParams() {
 }
 
 export const dynamic = 'force-static';
-export const dynamicParams = false;
+export const dynamicParams = true;
 export const revalidate = 86400; // 24 hours ISR

@@ -62,7 +62,11 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  notFound();
+  if (resourceResponse.status === 404) {
+    notFound();
+  }
+
+  throw new Error(`Failed to fetch resource metadata for ${resourceSlug} (status ${resourceResponse.status || 'unknown'})`);
 }
 
 export default async function NestedResourceDetailPage({ params }) {
@@ -75,10 +79,13 @@ export default async function NestedResourceDetailPage({ params }) {
       getSpecialPageData(courseSlug, streamSlug, yearSlug)
     ]);
 
-    // Handle resource error -> 404
+    // Handle resource error -> 404 only on real 404; rethrow transient errors so ISR keeps stale cache
     if (resourceResponse.error || !resourceResponse.data) {
-      console.warn('❌ [Nested Resource Page] Resource not found:', resourceSlug);
-      notFound();
+      if (resourceResponse.status === 404) {
+        console.warn('❌ [Nested Resource Page] Resource not found:', resourceSlug);
+        notFound();
+      }
+      throw new Error(`Failed to fetch resource ${resourceSlug} (status ${resourceResponse.status || 'unknown'})`);
     }
 
     const resource = resourceResponse.data;
@@ -305,7 +312,7 @@ export default async function NestedResourceDetailPage({ params }) {
       throw error;
     }
     console.error('❌ [Resource Page] Unexpected error:', error);
-    notFound();
+    throw error;
   }
 }
 

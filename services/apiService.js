@@ -3,7 +3,8 @@ import api from '../lib/axiosInstance';
 import axios from 'axios'; // Import axios directly for server-side calls
 import { fetchFromServer } from './serverSideFether'; // Import server-side fetcher
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://gyanaangan.in/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.gyanaangan.in/api';
+const SERVER_REQUEST_TIMEOUT = 10000;
 
 // Helper to construct full URL
 const getFullUrl = (path) => `${API_BASE_URL}${path}`;
@@ -12,37 +13,60 @@ const getFullUrl = (path) => `${API_BASE_URL}${path}`;
 const handleApiResponse = async (request) => {
   try {
     const response = await request;
-    return { data: response.data, error: false, fullResponse: response }; // Return full response
+    return { data: response.data, error: false, status: response.status, fullResponse: response }; // Return full response
   } catch (error) {
     console.error("API Error:", error.response?.data || error.message);
-    return { data: error.response?.data || null, error: true, fullResponse: error.response };
+    return {
+      data: error.response?.data || null,
+      error: true,
+      status: error.response?.status || 500,
+      fullResponse: error.response,
+    };
   }
 };
 
 // Modified functions to support pagination
 export const getCourses = cache(async (page = 1, pageSize = 10) => {
+  if (typeof window === 'undefined') {
+    return handleApiResponse(
+      axios.get(getFullUrl('/courses/'), {
+        params: { page, page_size: pageSize },
+        timeout: SERVER_REQUEST_TIMEOUT,
+      })
+    );
+  }
   return handleApiResponse(api.get(getFullUrl('/courses/'), { params: { page, page_size: pageSize } }));
 });
 
-export const getCourseBySlug = async (slug) => {
+export const getCourseBySlug = cache(async (slug) => {
   try {
-    const response = await api.get(`/courses/${slug}/`);
-    return { data: response.data, error: false };
+    const response = typeof window === 'undefined'
+      ? await axios.get(getFullUrl(`/courses/${slug}/`), { timeout: SERVER_REQUEST_TIMEOUT })
+      : await api.get(`/courses/${slug}/`);
+    return { data: response.data, error: false, status: response.status };
   } catch (error) {
-    console.error(`Error fetching course ${slug}:`, error);
-    return { data: null, error: true };
+    const status = error.response?.status || 500;
+    if (status !== 404) {
+      console.error(`Error fetching course ${slug} (status ${status}):`, error.message);
+    }
+    return { data: null, error: true, status };
   }
-};
+});
 
-export const getStreamBySlug = async (slug) => {
+export const getStreamBySlug = cache(async (slug) => {
   try {
-    const response = await api.get(getFullUrl(`/streams/${slug}/`));
-    return { data: response.data, error: false, fullResponse: response };
+    const response = typeof window === 'undefined'
+      ? await axios.get(getFullUrl(`/streams/${slug}/`), { timeout: SERVER_REQUEST_TIMEOUT })
+      : await api.get(getFullUrl(`/streams/${slug}/`));
+    return { data: response.data, error: false, status: response.status, fullResponse: response };
   } catch (error) {
-    console.error(`Error fetching stream ${slug}:`, error);
-    return { data: null, error: true, fullResponse: error.response };
+    const status = error.response?.status || 500;
+    if (status !== 404) {
+      console.error(`Error fetching stream ${slug} (status ${status}):`, error.message);
+    }
+    return { data: null, error: true, status, fullResponse: error.response };
   }
-};
+});
 
 export const getSubjects = cache(async (page = 1, pageSize = 9, params = {}) => { 
   return handleApiResponse(api.get(getFullUrl('/subjects/'), { params: { page, page_size: pageSize, ...params } }));
@@ -50,11 +74,16 @@ export const getSubjects = cache(async (page = 1, pageSize = 9, params = {}) => 
 
 export const getSubjectBySlug = cache(async (slug) => {
   try {
-    const response = await api.get(`/subjects/${slug}/`);
-    return { data: response.data, error: false };
+    const response = typeof window === 'undefined'
+      ? await axios.get(getFullUrl(`/subjects/${slug}/`), { timeout: SERVER_REQUEST_TIMEOUT })
+      : await api.get(`/subjects/${slug}/`);
+    return { data: response.data, error: false, status: response.status };
   } catch (error) {
-    console.error(`Error fetching subject ${slug}:`, error);
-    return { data: null, error: true };
+    const status = error.response?.status || 500;
+    if (status !== 404) {
+      console.error(`Error fetching subject ${slug} (status ${status}):`, error.message);
+    }
+    return { data: null, error: true, status };
   }
 });
 
@@ -111,11 +140,14 @@ export const getResourceBySlug = cache(async (slug) => { // Removed accessToken 
     // Use a direct axios call to avoid client-side interceptors from the global `api` instance.
     // This call is typically for public, unauthenticated data for SEO.
     try {
-      const response = await axios.get(`${API_BASE_URL}/resources/${slug}/`);
-      return { data: response.data, error: false, fullResponse: response };
+      const response = await axios.get(`${API_BASE_URL}/resources/${slug}/`, { timeout: SERVER_REQUEST_TIMEOUT });
+      return { data: response.data, error: false, status: response.status, fullResponse: response };
     } catch (error) {
-      console.error(`Server-side error fetching resource ${slug} for metadata:`, error.response?.data || error.message);
-      return { data: null, error: true, fullResponse: error.response };
+      const status = error.response?.status || 500;
+      if (status !== 404) {
+        console.error(`Server-side error fetching resource ${slug} (status ${status}):`, error.response?.data || error.message);
+      }
+      return { data: null, error: true, status, fullResponse: error.response };
     }
   } else {
     // Client-side context (e.g., from ResourceDetailPageClient)
@@ -173,22 +205,25 @@ export const getSpecialPageData = cache(async (courseSlug, streamSlug, yearSlug)
   try {
     if (typeof window === 'undefined') {
       // Server-side context: Use direct axios call to avoid cookie-based dynamic deopt, allowing pure ISR & CDN caching
-      const response = await axios.get(`${API_BASE_URL}/special-pages/details/${courseSlug}/${streamSlug}/${yearSlug}/`);
+      const response = await axios.get(`${API_BASE_URL}/special-pages/details/${courseSlug}/${streamSlug}/${yearSlug}/`, {
+        timeout: SERVER_REQUEST_TIMEOUT,
+      });
       if (!response.data || response.status === 404 || response.data?.detail) {
         return { data: null, error: true, status: response.status || 404 };
       }
-      return { data: response.data, error: false };
+      return { data: response.data, error: false, status: response.status };
     } else {
       // Client-side: use axios instance
       const response = await api.get(`/special-pages/details/${courseSlug}/${streamSlug}/${yearSlug}/`);
-      return { data: response.data, error: false };
+      return { data: response.data, error: false, status: response.status };
     }
   } catch (error) {
-    if (error.response?.status === 404) {
+    const status = error.response?.status || 500;
+    if (status === 404) {
       return { data: null, error: true, status: 404 };
     }
-    console.error(`Error fetching special page for ${courseSlug}/${streamSlug}/${yearSlug}:`, error.message);
-    return { data: null, error: true, status: error.response?.status || 500 };
+    console.error(`Error fetching special page for ${courseSlug}/${streamSlug}/${yearSlug} (status ${status}):`, error.message);
+    return { data: null, error: true, status };
   }
 });
 
@@ -218,11 +253,14 @@ export const getBlogPostBySlug = cache(async (slug) => {
   if (typeof window === 'undefined') {
     // Server-side fetch
     try {
-      const response = await axios.get(`${API_BASE_URL}/blog/posts/${slug}/`);
-      return { data: response.data, error: false };
+      const response = await axios.get(`${API_BASE_URL}/blog/posts/${slug}/`, { timeout: SERVER_REQUEST_TIMEOUT });
+      return { data: response.data, error: false, status: response.status };
     } catch (error) {
-      console.error(`Server-side error fetching blog post ${slug}:`, error);
-      return { data: null, error: true };
+      const status = error.response?.status || 500;
+      if (status !== 404) {
+        console.error(`Server-side error fetching blog post ${slug} (status ${status}):`, error.message);
+      }
+      return { data: null, error: true, status };
     }
   }
   // Client-side fetch

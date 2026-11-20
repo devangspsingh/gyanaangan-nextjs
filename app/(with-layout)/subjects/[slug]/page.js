@@ -46,7 +46,11 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  notFound();
+  if (subjectResponse.status === 404) {
+    notFound();
+  }
+
+  throw new Error(`Failed to fetch subject metadata for ${slug} (status ${subjectResponse.status || 'unknown'})`);
 }
 
 export default async function SubjectDetailPageServer({ params }) {
@@ -59,10 +63,13 @@ export default async function SubjectDetailPageServer({ params }) {
       getResources(1, 100, { subject_slug: slug })
     ]);
 
-    // 2. Handle Subject 404/Error
+    // 2. Handle Subject 404/Error -> 404 only on real 404; rethrow transient errors so ISR keeps stale cache
     if (subjectResponse.error || !subjectResponse.data) {
-      console.warn(`[SubjectPage] Subject not found: ${slug}`);
-      notFound();
+      if (subjectResponse.status === 404) {
+        console.warn(`[SubjectPage] Subject not found: ${slug}`);
+        notFound();
+      }
+      throw new Error(`Failed to fetch subject ${slug} (status ${subjectResponse.status || 'unknown'})`);
     }
 
     const subject = subjectResponse.data;
@@ -123,6 +130,6 @@ export default async function SubjectDetailPageServer({ params }) {
       throw error;
     }
     console.error('[SubjectPage] Critical error:', error);
-    notFound();
+    throw error;
   }
 }

@@ -60,7 +60,11 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  notFound();
+  if (resourceResponse.status === 404) {
+    notFound();
+  }
+
+  throw new Error(`Failed to fetch resource metadata for ${slug} (status ${resourceResponse.status || 'unknown'})`);
 }
 
 export default async function ResourceDetailPageServer({ params }) {
@@ -71,10 +75,13 @@ export default async function ResourceDetailPageServer({ params }) {
     // Fetch resource using public cached API
     const resourceResponse = await getResourceBySlug(slug);
 
-    // Handle resource error -> 404
+    // Handle resource error -> 404 only on real 404; rethrow transient errors so ISR keeps stale cache
     if (resourceResponse.error || !resourceResponse.data) {
-      console.warn('❌ [Resource Page /resources/[slug]] Resource not found:', slug);
-      notFound();
+      if (resourceResponse.status === 404) {
+        console.warn('❌ [Resource Page /resources/[slug]] Resource not found:', slug);
+        notFound();
+      }
+      throw new Error(`Failed to fetch resource ${slug} (status ${resourceResponse.status || 'unknown'})`);
     }
 
     const resource = resourceResponse.data;
@@ -324,7 +331,7 @@ export default async function ResourceDetailPageServer({ params }) {
       throw error;
     }
     console.error('❌ [Resource Page /resources/[slug]] Unexpected error:', error);
-    notFound();
+    throw error;
   }
 }
 
