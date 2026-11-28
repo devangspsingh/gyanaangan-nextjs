@@ -1,9 +1,19 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
 import api from '../lib/axiosInstance'; // Adjust path as needed
 import { useRouter } from 'next/navigation';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api';
+const ACCESS_TOKEN_COOKIE_MAX_AGE = 15 * 24 * 60 * 60; // 15 days (matches SIMPLE_JWT ACCESS_TOKEN_LIFETIME)
+
+const setAccessTokenCookie = (token) => {
+  if (typeof document !== 'undefined' && token) {
+    document.cookie = `access_token=${token}; path=/; max-age=${ACCESS_TOKEN_COOKIE_MAX_AGE}; SameSite=Lax`;
+  }
+};
 
 const AuthContext = createContext(null);
 
@@ -61,18 +71,13 @@ export const AuthProvider = ({ children }) => {
           return;
         }
 
-        // Set header IMMEDIATELY to avoid race conditions with other components
-        api.defaults.headers.Authorization = `Bearer ${currentAccessToken}`;
-        setTokens(parsedTokens);
-
         const decodedAccessToken = jwtDecode(currentAccessToken);
 
         if (decodedAccessToken.exp * 1000 > Date.now()) {
-          // Access token is valid, fetch fresh user data from API
-
-          // Ensure cookie is also set (in case it was cleared but localStorage persists)
-          document.cookie = `access_token=${currentAccessToken}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
-          // console.log('🍪 [Init] Cookie synced from localStorage');
+          // Access token is valid — set header and sync cookie
+          api.defaults.headers.Authorization = `Bearer ${currentAccessToken}`;
+          setTokens(parsedTokens);
+          setAccessTokenCookie(currentAccessToken);
 
           // Fetch fresh user profile data from API
           try {
@@ -96,7 +101,6 @@ export const AuthProvider = ({ children }) => {
             setUser(userData);
             localStorage.setItem('user', JSON.stringify(userData));
             fetchSavedResources();
-            // console.log('✅ [Init] User profile fetched from API');
           } catch (profileError) {
             console.error('❌ [Init] Failed to fetch user profile:', profileError);
             // If profile fetch fails, try to use stored user data as fallback
@@ -104,64 +108,77 @@ export const AuthProvider = ({ children }) => {
             if (storedUser) {
               setUser(JSON.parse(storedUser));
               fetchSavedResources();
-              // console.log('⚠️ [Init] Using cached user data');
-            } else {
-              // If no cached user, we might want to clear auth or just stay logged in with token only
-              // For now, let's keep the token but maybe retry later?
-              // Or clear if we strictly need user profile.
-              // Let's keep it, as token is valid.
             }
           }
         } else {
-          // Access token is expired, try to refresh
-          // console.log("Access token expired, attempting refresh...");
+          // Access token is expired — refresh using plain axios (WITHOUT expired Authorization header)
           if (currentRefreshToken) {
             try {
-              const refreshResponse = await api.post('/auth/jwt/refresh/', { refresh: currentRefreshToken });
+              const refreshResponse = await axios.post(`${API_BASE_URL}/auth/jwt/refresh/`, {
+                refresh: currentRefreshToken,
+              });
               const newAccessToken = refreshResponse.data.access;
-              // Djoser's refresh might also return a new refresh token if ROTATE_REFRESH_TOKENS is True
               const newRefreshToken = refreshResponse.data.refresh || currentRefreshToken;
 
               localStorage.setItem('tokens', JSON.stringify({ access: newAccessToken, refresh: newRefreshToken }));
+              setAccessTokenCookie(newAccessToken);
+              setTokens({ access: newAccessToken, refresh: newRefreshToken });
+              api.defaults.headers.Authorization = `Bearer ${newAccessToken}`;
 
               const newDecodedAccessToken = jwtDecode(newAccessToken);
-              // Assuming user data doesn't change on refresh, otherwise re-fetch or update user
               const storedUser = localStorage.getItem('user');
               if (storedUser) {
-                // Optionally, verify if user ID in new token matches stored user
                 const userObj = JSON.parse(storedUser);
                 if (userObj.id === newDecodedAccessToken.user_id) {
                   setUser(userObj);
+                  fetchSavedResources();
                 } else {
-                  // Mismatch, clear and force re-login or fetch new user data
                   console.warn("User ID mismatch after token refresh. Clearing auth.");
                   clearAuth();
                   setLoading(false);
                   return;
                 }
               } else {
-                // If no user stored, but token refreshed, this is an edge case.
-                // Might need to fetch user details based on new token or clear.
-                // For now, if user was not in local storage, we might not set it.
-                // Or, if your token contains enough info, decode and set user.
-                // This part depends on how much info is in your JWT and if user object is critical.
-                // For simplicity, if user was not in local storage, we might clear auth.
-                console.warn("No user in local storage after token refresh. Clearing auth.");
-                clearAuth();
-                setLoading(false);
-                return;
+                // Fetch profile if user object wasn't in localStorage
+                try {
+                  const profileResponse = await api.get('/profiles/me/');
+                  const profileData = profileResponse.data;
+                  const userData = {
+                    id: profileData.user.id,
+                    email: profileData.user.email,
+                    username: profileData.user.username,
+                    name: profileData.user.first_name,
+                    picture: profileData.profile_pic_url || profileData.img_google_url,
+                    is_staff: profileData.user.is_staff,
+                    is_superuser: profileData.user.is_superuser,
+                    hasContentManagement: profileData.user.has_content_management_permission,
+                    bio: profileData.bio,
+                    emoji_tag: profileData.emoji_tag,
+                  };
+                  setUser(userData);
+                  localStorage.setItem('user', JSON.stringify(userData));
+                  fetchSavedResources();
+                } catch {
+                  console.warn("No user in local storage and profile fetch failed after token refresh.");
+                }
               }
-
-              setTokens({ access: newAccessToken, refresh: newRefreshToken });
-              api.defaults.headers.Authorization = `Bearer ${newAccessToken}`;
-              // console.log("Token refreshed successfully.");
             } catch (refreshError) {
-              // console.error('Failed to refresh token:', refreshError);
-              clearAuth(); // Refresh failed, clear auth
+              const refreshStatus = refreshError?.response?.status;
+              console.error('❌ [Init] Failed to refresh token:', refreshError);
+              // Only clear auth if the refresh token itself is invalid/expired (400/401).
+              // On transient network/5xx errors, keep cached session so user isn't unexpectedly logged out.
+              if (refreshStatus === 401 || refreshStatus === 400) {
+                clearAuth();
+              } else {
+                setTokens(parsedTokens);
+                const storedUser = localStorage.getItem('user');
+                if (storedUser) {
+                  setUser(JSON.parse(storedUser));
+                }
+              }
             }
           } else {
-            // console.log("No refresh token available. Clearing auth.");
-            clearAuth(); // No refresh token, clear auth
+            clearAuth();
           }
         }
       }
@@ -182,7 +199,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('tokens', JSON.stringify({ access, refresh }));
 
     // ALSO store access token in cookie (for server-side)
-    document.cookie = `access_token=${access}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+    setAccessTokenCookie(access);
     // console.log('🍪 [Login] Cookie set:', `access_token=${access.substring(0, 20)}...`);
 
     setTokens({ access, refresh });
