@@ -24,6 +24,7 @@ export default function SubjectDetailPageClient({ subject, resources = [] }) {
 
     const router = useRouter();
     const [activeTab, setActiveTab] = useState('all');
+    const [examTypeFilter, setExamTypeFilter] = useState('all');
     const [searchTerm, setSearchTerm] = useState('');
 
     // Extract unique resource types from the props
@@ -32,17 +33,32 @@ export default function SubjectDetailPageClient({ subject, resources = [] }) {
         return ['all', ...Array.from(types)];
     }, [resources]);
 
+    const hasPyqExamTypes = useMemo(() => {
+        return resources.some(res => res.resource_type === 'pyq' && res.exam_type);
+    }, [resources]);
+
+    const handleTabChange = (val) => {
+        setActiveTab(val);
+        if (val !== 'pyq') {
+            setExamTypeFilter('all');
+        }
+    };
+
     // Filter logic remains on the client for instant interaction
     const filteredResources = useMemo(() => {
         return resources.filter(resource => {
             const typeMatch = activeTab === 'all' || resource.resource_type === activeTab;
+            const examMatch =
+                activeTab !== 'pyq' ||
+                examTypeFilter === 'all' ||
+                resource.exam_type === examTypeFilter;
             const searchTermMatch = searchTerm === '' ||
                 resource.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 (resource.description && resource.description.toLowerCase().includes(searchTerm.toLowerCase())) ||
                 (resource.resource_type && resource.resource_type.toLowerCase().includes(searchTerm.toLowerCase()));
-            return typeMatch && searchTermMatch;
+            return typeMatch && examMatch && searchTermMatch;
         });
-    }, [resources, activeTab, searchTerm]);
+    }, [resources, activeTab, examTypeFilter, searchTerm]);
 
     return (
         <main className="container mx-auto py-8 px-4 text-gray-100">
@@ -84,7 +100,7 @@ export default function SubjectDetailPageClient({ subject, resources = [] }) {
                 </div>
 
                 {resources.length > 0 ? (
-                    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                    <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
                         <div className="flex items-center gap-x-3 mb-4">
                             <FunnelIcon className="h-5 w-5 text-gray-300 flex-shrink-0" aria-hidden="true" />
                             <ScrollArea className="overflow-x-auto">
@@ -102,6 +118,29 @@ export default function SubjectDetailPageClient({ subject, resources = [] }) {
                                 <ScrollBar state="visible" orientation="horizontal" />
                             </ScrollArea>
                         </div>
+
+                        {activeTab === 'pyq' && hasPyqExamTypes && (
+                            <div className="flex items-center gap-2 mb-4 pl-8">
+                                {[
+                                    { value: 'all', label: 'All PYQs' },
+                                    { value: 'semester', label: 'Semester' },
+                                    { value: 'sessional', label: 'Sessional' },
+                                ].map((opt) => (
+                                    <button
+                                        key={opt.value}
+                                        type="button"
+                                        onClick={() => setExamTypeFilter(opt.value)}
+                                        className={`px-3 py-1 text-xs font-medium rounded-full transition-colors ${
+                                            examTypeFilter === opt.value
+                                                ? 'bg-primary text-white'
+                                                : 'bg-stone-800 text-gray-300 hover:bg-stone-700 border border-stone-600'
+                                        }`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
 
                         <TabsContent value={activeTab} className="mt-2">
                             {filteredResources.length > 0 ? (

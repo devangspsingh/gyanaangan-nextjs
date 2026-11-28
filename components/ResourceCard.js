@@ -158,10 +158,15 @@ export default function ResourceCard({ resource, variant = 'default', customHref
                         {/* Actions Section - Moved info button here, removed date display */}
                         <div className="flex items-center justify-between px-4 py-2 space-x-3">
                             <div>
-                                <p className="flex items-center">
-                                    <ClockIcon className="w-4 h-4 mr-1.5 text-xs font-light text-secondary" />
-                                    {resource.updated_at} &nbsp;
-                                    {resource.educational_year?.name}
+                                <p className="flex items-center flex-wrap gap-x-1.5">
+                                    <ClockIcon className="w-4 h-4 text-xs font-light text-secondary" />
+                                    <span>{resource.updated_at}</span>
+                                    {resource.educational_year?.name && <span>{resource.educational_year.name}</span>}
+                                    {resource.resource_type === 'pyq' && resource.exam_type && (
+                                        <span className="ml-1 px-2 py-0.5 text-[11px] font-medium rounded-full bg-white/15 text-secondary capitalize">
+                                            {resource.exam_type_display || resource.exam_type}
+                                        </span>
+                                    )}
                                 </p>
 
                             </div>
@@ -223,6 +228,9 @@ export default function ResourceCard({ resource, variant = 'default', customHref
                         </DrawerHeader>
                         <div className="py-2 space-y-1 text-sm text-gray-300">
                             <p><strong>Type:</strong> {resource.resource_type_display || resource.resource_type}</p>
+                            {resource.resource_type === 'pyq' && resource.exam_type && (
+                                <p><strong>Exam Type:</strong> {resource.exam_type_display || resource.exam_type}</p>
+                            )}
                             <p><strong>Subject:</strong> {resource.subject_name ? resource.subject_name : 'N/A'}</p>
                             <p><strong>Academic Year:</strong> {resource.educational_year?.name || 'N/A'}</p>
                             {resource.updated_at && (

@@ -35,7 +35,13 @@ export default function ResourceMetadataForm({
             <label className="block text-sm font-medium text-gray-400 mb-1">Type</label>
             <select
               value={resource.resource_type}
-              onChange={(e) => onChange('resource_type', e.target.value)}
+              onChange={(e) => {
+                const nextType = e.target.value;
+                onChange('resource_type', nextType);
+                if (nextType !== 'pyq') {
+                  onChange('exam_type', '');
+                }
+              }}
               disabled={disabled}
               className="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
             >
@@ -47,6 +53,21 @@ export default function ResourceMetadataForm({
               <option value="image">Image</option>
             </select>
           </div>
+          {resource.resource_type === 'pyq' && (
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-1">Exam Type</label>
+              <select
+                value={resource.exam_type || ""}
+                onChange={(e) => onChange('exam_type', e.target.value)}
+                disabled={disabled}
+                className="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+              >
+                <option value="">Select Exam Type...</option>
+                <option value="semester">Semester</option>
+                <option value="sessional">Sessional</option>
+              </select>
+            </div>
+          )}
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1">Educational Year</label>
             <select

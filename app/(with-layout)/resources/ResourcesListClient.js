@@ -37,6 +37,7 @@ export default function ResourcesListClient({ initialResources, initialHasNextPa
   
   const [searchTerm, setSearchTerm] = useState(initialFilterParams.search || '');
   const [selectedType, setSelectedType] = useState(initialFilterParams.resource_type || 'all'); // Default to 'all'
+  const [selectedExamType, setSelectedExamType] = useState(initialFilterParams.exam_type || 'all');
   const [filterParams, setFilterParams] = useState(initialFilterParams);
 
   const observer = useRef();
@@ -46,10 +47,13 @@ export default function ResourcesListClient({ initialResources, initialHasNextPa
     setLoadingMore(true);
     setError(null);
     try {
-      // Ensure 'all' for resource_type means no filter is applied for the API call
+      // Ensure 'all' for resource_type / exam_type means no filter is applied for the API call
       const apiParams = { ...paramsToUse };
       if (apiParams.resource_type === 'all') {
         delete apiParams.resource_type;
+      }
+      if (apiParams.exam_type === 'all' || apiParams.resource_type !== 'pyq') {
+        delete apiParams.exam_type;
       }
       const response = await getResources(pageToLoad, PAGE_SIZE, apiParams);
       if (response.error) {
@@ -77,14 +81,14 @@ export default function ResourcesListClient({ initialResources, initialHasNextPa
     if (node) observer.current.observe(node);
   }, [loadingMore, hasNextPage, loadMoreResources]);
 
-  const applyFiltersAndSearch = (newSearchTerm, newType) => {
+  const applyFiltersAndSearch = (newSearchTerm, newType, newExamType = selectedExamType) => {
     const newFilterParams = {
       search: newSearchTerm.trim(),
-      resource_type: newType, // newType will be 'all' or a specific type
+      resource_type: newType,
+      exam_type: newType === 'pyq' ? newExamType : 'all',
     };
-    // Remove empty search param
     if (!newFilterParams.search) delete newFilterParams.search;
-    // 'all' for resource_type is handled in loadMoreResources for the API call
+    if (newFilterParams.exam_type === 'all') delete newFilterParams.exam_type;
 
     setFilterParams(newFilterParams);
     setResources([]); 
@@ -95,12 +99,19 @@ export default function ResourcesListClient({ initialResources, initialHasNextPa
   
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    applyFiltersAndSearch(searchTerm, selectedType);
+    applyFiltersAndSearch(searchTerm, selectedType, selectedExamType);
   };
 
   const handleTypeChange = (value) => {
-    setSelectedType(value); // value will be 'all' or a specific type
-    applyFiltersAndSearch(searchTerm, value);
+    setSelectedType(value);
+    const nextExamType = value === 'pyq' ? selectedExamType : 'all';
+    if (value !== 'pyq') setSelectedExamType('all');
+    applyFiltersAndSearch(searchTerm, value, nextExamType);
+  };
+
+  const handleExamTypeChange = (value) => {
+    setSelectedExamType(value);
+    applyFiltersAndSearch(searchTerm, selectedType, value);
   };
 
   useEffect(() => {
@@ -144,6 +155,18 @@ export default function ResourcesListClient({ initialResources, initialHasNextPa
             ))}
           </SelectContent>
         </Select>
+        {selectedType === 'pyq' && (
+          <Select value={selectedExamType} onValueChange={handleExamTypeChange}>
+            <SelectTrigger className="w-full sm:w-[160px] bg-stone-700 border-stone-600 text-gray-200 rounded-full">
+              <SelectValue placeholder="Exam type" />
+            </SelectTrigger>
+            <SelectContent className="bg-stone-700 border-stone-600 text-gray-200">
+              <SelectItem value="all" className="hover:bg-stone-600 focus:bg-stone-600">All PYQs</SelectItem>
+              <SelectItem value="semester" className="hover:bg-stone-600 focus:bg-stone-600">Semester</SelectItem>
+              <SelectItem value="sessional" className="hover:bg-stone-600 focus:bg-stone-600">Sessional</SelectItem>
+            </SelectContent>
+          </Select>
+        )}
         {/* The explicit search button can be removed if the icon button submits the form */}
         {/* 
         <button type="submit" className="w-full sm:w-auto p-3 text-sm font-medium text-white bg-primary rounded-lg hover:bg-primary-dark">
