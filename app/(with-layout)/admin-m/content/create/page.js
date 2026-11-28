@@ -29,6 +29,7 @@ export default function CreateContentPage() {
   const [searchUserQuery, setSearchUserQuery] = useState('');
   const [globalUploadedById, setGlobalUploadedById] = useState('');
   const [globalResourceType, setGlobalResourceType] = useState('pdf');
+  const [globalExamType, setGlobalExamType] = useState('');
   const [globalEducationalYear, setGlobalEducationalYear] = useState('');
 
   // Global Filters & Settings
@@ -127,6 +128,7 @@ export default function CreateContentPage() {
       file: file,
       name: file.name.split('.')[0] || '',
       resource_type: globalResourceType,
+      exam_type: globalResourceType === 'pyq' ? globalExamType : '',
       status: 'published',
       description: '',
       meta_description: '',
@@ -157,9 +159,11 @@ export default function CreateContentPage() {
   const applyGlobalBaselineToAll = () => {
     setResourcesData(prev => prev.map(r => {
       if (r.isSaved) return r;
+      const nextType = globalResourceType || r.resource_type;
       return {
         ...r,
-        resource_type: globalResourceType || r.resource_type,
+        resource_type: nextType,
+        exam_type: nextType === 'pyq' ? (globalExamType || r.exam_type || '') : '',
         educational_year: globalEducationalYear || r.educational_year
       };
     }));
@@ -193,6 +197,7 @@ export default function CreateContentPage() {
         
         const aiData = aiResults.find(r => r.original_filename === resource.file.name);
         if (aiData) {
+          const nextType = aiData.resource_type || resource.resource_type;
           return {
             ...resource,
             name: aiData.name || resource.name,
@@ -200,7 +205,8 @@ export default function CreateContentPage() {
             meta_description: aiData.meta_description || resource.meta_description,
             keywords: aiData.keywords || resource.keywords,
             subject: aiData.subject_id || resource.subject,
-            resource_type: aiData.resource_type || resource.resource_type,
+            resource_type: nextType,
+            exam_type: nextType === 'pyq' ? (aiData.exam_type || resource.exam_type || '') : '',
             educational_year: aiData.educational_year_id || resource.educational_year,
           };
         }
@@ -227,6 +233,9 @@ export default function CreateContentPage() {
       const formData = new FormData();
       formData.append('name', resource.name);
       formData.append('resource_type', resource.resource_type);
+      if (resource.resource_type === 'pyq' && resource.exam_type) {
+        formData.append('exam_type', resource.exam_type);
+      }
       formData.append('status', resource.status);
       formData.append('description', resource.description);
       formData.append('meta_description', resource.meta_description);
@@ -290,7 +299,11 @@ export default function CreateContentPage() {
             <label className="block text-sm font-medium text-gray-400 mb-1">Global Baseline Content Type</label>
             <select
               value={globalResourceType}
-              onChange={(e) => setGlobalResourceType(e.target.value)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setGlobalResourceType(val);
+                if (val !== 'pyq') setGlobalExamType('');
+              }}
               className="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
             >
               <option value="pdf">PDF / Document</option>
@@ -300,6 +313,20 @@ export default function CreateContentPage() {
               <option value="video">Video</option>
               <option value="image">Image</option>
             </select>
+            {globalResourceType === 'pyq' && (
+              <div className="mt-3">
+                <label className="block text-sm font-medium text-gray-400 mb-1">Global Baseline PYQ Exam Type</label>
+                <select
+                  value={globalExamType}
+                  onChange={(e) => setGlobalExamType(e.target.value)}
+                  className="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">-- Auto / Unspecified --</option>
+                  <option value="semester">Semester</option>
+                  <option value="sessional">Sessional</option>
+                </select>
+              </div>
+            )}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-1">Global Baseline Educational Year</label>

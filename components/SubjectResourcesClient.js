@@ -49,6 +49,38 @@ export default function SubjectResourcesClient({
     });
   }, [allResources, activeTab, examTypeFilter, searchTerm]);
 
+  const groupedResources = useMemo(() => {
+    const groups = [
+      { key: 'semester', title: 'Semester Papers', items: [] },
+      { key: 'sessional', title: 'Sessional Papers', items: [] },
+      { key: 'pyq_other', title: 'Previous Year Questions', items: [] },
+      { key: 'notes', title: 'Notes', items: [] },
+      { key: 'lab_manual', title: 'Lab Manuals', items: [] },
+      { key: 'video', title: 'Videos', items: [] },
+      { key: 'other', title: 'Other Resources', items: [] },
+    ];
+    const map = Object.fromEntries(groups.map((g) => [g.key, g]));
+
+    for (const res of filteredResources) {
+      const t = (res.resource_type || '').toLowerCase();
+      if (t === 'pyq') {
+        if (res.exam_type === 'semester') map.semester.items.push(res);
+        else if (res.exam_type === 'sessional') map.sessional.items.push(res);
+        else map.pyq_other.items.push(res);
+      } else if (t === 'notes') {
+        map.notes.items.push(res);
+      } else if (t === 'lab manual') {
+        map.lab_manual.items.push(res);
+      } else if (t === 'video') {
+        map.video.items.push(res);
+      } else {
+        map.other.items.push(res);
+      }
+    }
+
+    return groups.filter((g) => g.items.length > 0);
+  }, [filteredResources]);
+
   if (allResources.length === 0) {
     return <p className="text-gray-400">No resources found for this subject yet.</p>;
   }
@@ -121,15 +153,39 @@ export default function SubjectResourcesClient({
 
         <TabsContent value={activeTab} className="mt-2">
           {filteredResources.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredResources.map((resource) => (
-                <ResourceCard
-                  key={resource.slug}
-                  resource={resource}
-                  customHref={`/${courseSlug}/${streamSlug}/${yearSlug}/${subjectSlug}/${resource.slug}`}
-                />
-              ))}
-            </div>
+            activeTab === 'all' ? (
+              <div className="space-y-10">
+                {groupedResources.map((group) => (
+                  <div key={group.key}>
+                    <div className="flex items-center gap-2.5 mb-4 border-b border-stone-700/80 pb-2">
+                      <h3 className="text-lg font-semibold text-white">{group.title}</h3>
+                      <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-stone-800 text-gray-300 border border-stone-700">
+                        {group.items.length}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {group.items.map((resource) => (
+                        <ResourceCard
+                          key={resource.slug}
+                          resource={resource}
+                          customHref={`/${courseSlug}/${streamSlug}/${yearSlug}/${subjectSlug}/${resource.slug}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredResources.map((resource) => (
+                  <ResourceCard
+                    key={resource.slug}
+                    resource={resource}
+                    customHref={`/${courseSlug}/${streamSlug}/${yearSlug}/${subjectSlug}/${resource.slug}`}
+                  />
+                ))}
+              </div>
+            )
           ) : (
             <p className="text-gray-400 text-center py-8">
               No resources match your current filter or search term.

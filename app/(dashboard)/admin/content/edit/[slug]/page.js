@@ -26,6 +26,7 @@ export default function EditContentPage() {
     name: '',
     description: '',
     resource_type: 'pdf',
+    exam_type: '',
     status: 'published',
     subject: '',
     educational_year: '',
@@ -49,6 +50,7 @@ export default function EditContentPage() {
         name: resData.name || '',
         description: resData.description || '',
         resource_type: resData.resource_type || 'pdf',
+        exam_type: resData.exam_type || '',
         status: resData.status || 'published',
         subject: resData.subject || '',
         educational_year: resData.educational_year?.id || resData.educational_year || '',
@@ -77,6 +79,7 @@ export default function EditContentPage() {
         name: resource.name,
         description: resource.description,
         resource_type: resource.resource_type,
+        exam_type: resource.resource_type === 'pyq' ? (resource.exam_type || null) : null,
         status: resource.status,
         keywords: resource.keywords,
       };
@@ -126,7 +129,11 @@ export default function EditContentPage() {
                 <label className="block text-sm font-medium text-gray-400 mb-1">Type</label>
                 <select
                   value={resource.resource_type}
-                  onChange={(e) => handleChange('resource_type', e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    handleChange('resource_type', val);
+                    if (val !== 'pyq') handleChange('exam_type', '');
+                  }}
                   className="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="pdf">PDF</option>
@@ -137,6 +144,20 @@ export default function EditContentPage() {
                   <option value="image">Image</option>
                 </select>
               </div>
+              {resource.resource_type === 'pyq' && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-400 mb-1">Exam Type</label>
+                  <select
+                    value={resource.exam_type || ""}
+                    onChange={(e) => handleChange('exam_type', e.target.value)}
+                    className="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select Exam Type...</option>
+                    <option value="semester">Semester</option>
+                    <option value="sessional">Sessional</option>
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-1">Status</label>
                 <select

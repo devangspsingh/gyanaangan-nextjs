@@ -26,6 +26,7 @@ export default function EditContentPage() {
     name: '',
     description: '',
     resource_type: 'pdf',
+    exam_type: '',
     status: 'published',
     subject: '',
     educational_year: '',
@@ -54,6 +55,7 @@ export default function EditContentPage() {
         name: resData.name || '',
         description: resData.description || '',
         resource_type: resData.resource_type || 'pdf',
+        exam_type: resData.exam_type || '',
         status: resData.status || 'published',
         subject: resData.subject || '',
         educational_year: resData.educational_year?.id || resData.educational_year || '',
@@ -82,6 +84,7 @@ export default function EditContentPage() {
         name: resource.name,
         description: resource.description,
         resource_type: resource.resource_type,
+        exam_type: resource.resource_type === 'pyq' ? (resource.exam_type || null) : null,
         status: resource.status,
         keywords: resource.keywords,
       };
