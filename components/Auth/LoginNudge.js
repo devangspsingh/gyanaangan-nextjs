@@ -10,7 +10,8 @@ import api from '@/lib/axiosInstance';
 import toast from 'react-hot-toast';
 
 export default function LoginNudge() {
-    const { isAuthenticated, loading, login } = useAuth();
+    const { isAuthenticated, tokens, loading, login } = useAuth();
+    const isLoggedIn = isAuthenticated || Boolean(tokens?.access);
     const [open, setOpen] = useState(false);
     const [canClose, setCanClose] = useState(true);
     const pathname = usePathname();
@@ -20,27 +21,38 @@ export default function LoginNudge() {
         let isMounted = true;
         let timer = null;
 
+        // If user is already logged in (or auth is still loading), ensure modal is closed and cancel any timer
+        if (isLoggedIn) {
+            setOpen(false);
+            return;
+        }
+        if (loading) return;
+
+        // Page restriction check (don't show on blog or login pages)
+        if (pathname.startsWith('/blog') || pathname.startsWith('/login')) {
+            setOpen(false);
+            return;
+        }
+
+        const scheduleNudge = () => {
+            if (sessionStorage.getItem('gyanaangan_nudge_shown')) return;
+            timer = setTimeout(() => {
+                if (!isMounted) return;
+                // Double-check localStorage in case login completed just before timer fired
+                if (localStorage.getItem('tokens')) {
+                    setOpen(false);
+                    return;
+                }
+                setOpen(true);
+                setCanClose(true);
+                sessionStorage.setItem('gyanaangan_nudge_shown', 'true');
+            }, 7000);
+        };
+
         const runCheck = async () => {
-            // 1. Wait for Auth Loading to complete
-            // If loading is true, we simply do nothing. 
-            // When loading becomes false, this effect will re-run (due to dependency).
-            if (loading) return;
-
-            // 2. If User is Authenticated, do nothing.
-            if (isAuthenticated) return;
-
-            // 3. Page Restriction check (dont show on blog)
-            if (pathname.startsWith('/blog')) return;
-
             try {
                 const visitorId = await AnalyticsService.getVisitorId();
-                if (!isMounted) return; // Component unmounted or dependencies changed
-                if (!visitorId) return;
-
-                // Re-check auth state just in case it changed during await
-                // Note: We can't access live 'isAuthenticated' here easily without refs, 
-                // but 'isMounted' combined with dependency array handles most cases.
-                // If isAuthenticated becomes true, the effect cleanly unmounts (isMounted=false).
+                if (!isMounted || !visitorId) return;
 
                 const response = await api.get(`/tracking/visitor-status/${visitorId}/`);
                 if (!isMounted) return;
@@ -53,35 +65,20 @@ export default function LoginNudge() {
                 }
 
                 if (status === 'force_login') {
+                    if (localStorage.getItem('tokens')) {
+                        setOpen(false);
+                        return;
+                    }
                     setOpen(true);
                     setCanClose(false);
                     return;
                 }
 
-                // allow: check session to avoid spam
-                if (sessionStorage.getItem('gyanaangan_nudge_shown')) return;
-
-                timer = setTimeout(() => {
-                    if (isMounted) {
-                        setOpen(true);
-                        setCanClose(true);
-                        sessionStorage.setItem('gyanaangan_nudge_shown', 'true');
-                    }
-                }, 7000);
-
+                scheduleNudge();
             } catch (error) {
                 console.error('LoginNudge: Failed to check visitor status', error);
                 if (!isMounted) return;
-
-                // Fallback on error
-                if (sessionStorage.getItem('gyanaangan_nudge_shown')) return;
-                timer = setTimeout(() => {
-                    if (isMounted) {
-                        setOpen(true);
-                        setCanClose(true);
-                        sessionStorage.setItem('gyanaangan_nudge_shown', 'true');
-                    }
-                }, 7000);
+                scheduleNudge();
             }
         };
 
@@ -91,7 +88,7 @@ export default function LoginNudge() {
             isMounted = false;
             if (timer) clearTimeout(timer);
         };
-    }, [isAuthenticated, loading, pathname, router]);
+    }, [isLoggedIn, loading, pathname, router]);
     const handleGoogleSuccess = async (credentialResponse) => {
         const toastId = toast.loading('Verifying account...');
         try {
@@ -133,6 +130,11 @@ export default function LoginNudge() {
     // The Dialog component renders centrally with a backdrop. That functions as a "modal".
     // "Full Screen" request might imply covering everything. The backdrop does that. 
     // The previous implementation using standard Dialog is likely sufficient if the close button is gone.
+
+    // Never render the login popup if auth is loading, user is logged in, or modal is closed
+    if (loading || isLoggedIn || !open) {
+        return null;
+    }
 
     return (
         <div className={!canClose ? "[&_button[aria-label=Close]]:hidden" : ""}>
