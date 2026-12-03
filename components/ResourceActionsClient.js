@@ -15,6 +15,7 @@ import Link from 'next/link';
 
 import { trackEvent } from '@/services/analyticsService';
 import { isUrlExpired } from '@/components/Viewer';
+import OpenInAIButtons from '@/components/OpenInAIButtons';
 
 export default function ResourceActionsClient({ resource }) {
   const { isAuthenticated, login: setAuthState, user, isResourceSaved, setResourceSaved } = useAuth();
@@ -237,6 +238,8 @@ export default function ResourceActionsClient({ resource }) {
             <ShareIcon className="w-5 h-5 mr-2" />
             Share
           </Button>
+
+          <OpenInAIButtons resource={resource} />
         </div>
       </div>
     </>

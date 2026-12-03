@@ -14,7 +14,6 @@ import {
   ChevronUp,
   Lock,
   Sparkles,
-  FileText,
   Clock,
   Search,
   X,
@@ -23,9 +22,9 @@ import {
 const FREE_TOPIC_PREVIEW_COUNT = 3;
 
 function getDifficultyLabel(level) {
-  if (level >= 4) return { text: 'Hard', cls: 'bg-red-500/15 text-red-300 border-red-500/30' };
-  if (level >= 2) return { text: 'Medium', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
-  return { text: 'Easy', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+  if (level >= 4) return { text: 'Hard', cls: 'text-red-300' };
+  if (level >= 2) return { text: 'Medium', cls: 'text-amber-300' };
+  return { text: 'Easy', cls: 'text-emerald-300' };
 }
 
 export default function SubjectInsightsSection({
@@ -115,7 +114,7 @@ export default function SubjectInsightsSection({
     : Math.max(0, filteredTopics.length - FREE_TOPIC_PREVIEW_COUNT);
 
   return (
-    <section className="mb-8">
+    <section className="mb-6 sm:mb-8">
       {isLoginModalOpen && (
         <LoginDialog
           isOpen={isLoginModalOpen}
@@ -138,23 +137,23 @@ export default function SubjectInsightsSection({
       )}
 
       {/* Action Buttons Row */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         {hasSyllabus && (
           <button
             type="button"
             onClick={() => togglePanel('syllabus')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition-all border ${
+            className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all border cursor-pointer ${
               activePanel === 'syllabus'
                 ? 'bg-secondary text-primary-dark border-secondary shadow-md'
                 : 'bg-stone-800 text-gray-100 border-stone-600 hover:border-secondary/60 hover:bg-stone-700'
             }`}
           >
-            <BookOpen className="w-4 h-4" />
+            <BookOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>View Syllabus</span>
             {activePanel === 'syllabus' ? (
-              <ChevronUp className="w-4 h-4" />
+              <ChevronUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             ) : (
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             )}
           </button>
         )}
@@ -163,16 +162,16 @@ export default function SubjectInsightsSection({
           <button
             type="button"
             onClick={() => togglePanel('pyq')}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-sm font-semibold transition-all border ${
+            className={`inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all border cursor-pointer ${
               activePanel === 'pyq'
                 ? 'bg-secondary text-primary-dark border-secondary shadow-md'
                 : 'bg-stone-800 text-gray-100 border-stone-600 hover:border-secondary/60 hover:bg-stone-700'
             }`}
           >
-            <BarChart3 className="w-4 h-4" />
+            <BarChart3 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             <span>PYQ Analysis</span>
             <span
-              className={`px-2 py-0.5 text-xs rounded-full ${
+              className={`px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs rounded-full ${
                 activePanel === 'pyq'
                   ? 'bg-primary-dark/15 text-primary-dark'
                   : 'bg-primary/20 text-secondary'
@@ -181,9 +180,9 @@ export default function SubjectInsightsSection({
               {sortedTopics.length} Topics
             </span>
             {activePanel === 'pyq' ? (
-              <ChevronUp className="w-4 h-4" />
+              <ChevronUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             ) : (
-              <ChevronDown className="w-4 h-4" />
+              <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             )}
           </button>
         )}
@@ -191,21 +190,21 @@ export default function SubjectInsightsSection({
 
       {/* Syllabus Panel */}
       {activePanel === 'syllabus' && hasSyllabus && (
-        <div className="mt-4 bg-stone-800/90 border border-stone-700 rounded-2xl p-5 md:p-6 shadow-xl">
-          <div className="flex items-center justify-between gap-4 mb-4 pb-3 border-b border-stone-700">
-            <div className="flex items-center gap-2.5">
-              <BookOpen className="w-5 h-5 text-secondary" />
-              <h2 className="text-xl font-semibold text-white">
+        <div className="mt-3 sm:mt-4 bg-stone-800/90 border border-stone-700 rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-xl">
+          <div className="flex items-center justify-between gap-2 mb-3 pb-2.5 border-b border-stone-700/80">
+            <div className="flex items-center gap-2 min-w-0">
+              <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-secondary shrink-0" />
+              <h2 className="text-base sm:text-lg font-semibold text-white truncate">
                 Syllabus — {subject.name}
               </h2>
             </div>
             <button
               type="button"
               onClick={() => setActivePanel(null)}
-              className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-stone-700 transition"
+              className="p-1 rounded-full text-gray-400 hover:text-white hover:bg-stone-700 transition shrink-0"
               aria-label="Close syllabus"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
 
@@ -218,20 +217,20 @@ export default function SubjectInsightsSection({
             />
 
             {!isAuthenticated && (
-              <div className="relative -mt-20 pt-24 pb-2 bg-gradient-to-t from-stone-900 via-stone-900/95 to-transparent flex flex-col items-center text-center rounded-b-xl">
-                <div className="inline-flex items-center gap-2 text-secondary text-sm font-semibold mb-1.5">
-                  <Lock className="w-4 h-4" />
+              <div className="relative -mt-20 pt-24 pb-2 bg-gradient-to-t from-stone-900 via-stone-900/95 to-transparent flex flex-col items-center text-center rounded-b-xl px-3">
+                <div className="inline-flex items-center gap-1.5 text-secondary text-xs sm:text-sm font-semibold mb-1">
+                  <Lock className="w-3.5 h-3.5" />
                   <span>Full Syllabus Locked</span>
                 </div>
-                <p className="text-gray-300 text-sm mb-4 max-w-md">
+                <p className="text-gray-300 text-xs sm:text-sm mb-3 max-w-md">
                   Sign in for free to view the complete unit-wise syllabus for {subject.name}.
                 </p>
                 <button
                   type="button"
                   onClick={() => setIsLoginModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-secondary text-primary-dark font-semibold text-sm hover:opacity-90 transition shadow-lg"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-primary-dark font-semibold text-xs sm:text-sm hover:opacity-90 transition shadow-lg cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-3.5 h-3.5" />
                   <span>Login to View Full Syllabus</span>
                 </button>
               </div>
@@ -242,42 +241,56 @@ export default function SubjectInsightsSection({
 
       {/* PYQ Analysis Panel */}
       {activePanel === 'pyq' && hasPyqAnalysis && (
-        <div className="mt-4 bg-stone-800/90 border border-stone-700 rounded-2xl p-5 md:p-6 shadow-xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-stone-700">
-            <div>
-              <div className="flex items-center gap-2.5">
-                <BarChart3 className="w-5 h-5 text-secondary" />
-                <h2 className="text-xl font-semibold text-white">
-                  PYQ Topic Analysis (Priority Order)
+        <div className="mt-3 sm:mt-4 bg-stone-800/90 border border-stone-700 rounded-xl sm:rounded-2xl p-3 sm:p-5 shadow-xl">
+          {/* Header */}
+          <div className="flex items-start justify-between gap-2 mb-3 pb-2.5 sm:mb-4 sm:pb-3 border-b border-stone-700/80">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 text-secondary shrink-0" />
+                <h2 className="text-base sm:text-lg font-semibold text-white leading-tight">
+                  PYQ Topic Analysis
                 </h2>
               </div>
-              <p className="text-xs sm:text-sm text-gray-400 mt-1">
-                Topics ranked by real previous year question frequency and marks weightage.
+              <p className="text-xs text-gray-400 mt-0.5">
+                Ranked by real exam frequency &amp; marks weightage.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setActivePanel(null)}
-              className="self-end sm:self-auto p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-stone-700 transition"
+              className="p-1 rounded-full text-gray-400 hover:text-white hover:bg-stone-700 transition shrink-0"
               aria-label="Close PYQ analysis"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           </div>
 
-          {/* Summary Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-            <div className="bg-stone-900/80 border border-stone-700 rounded-xl p-3.5">
-              <p className="text-xs text-gray-400 uppercase tracking-wide">Topics Analyzed</p>
-              <p className="text-2xl font-bold text-white mt-0.5">{sortedTopics.length}</p>
+          {/* Compact 3-Column Summary Strip */}
+          <div className="grid grid-cols-3 divide-x divide-stone-700/80 bg-stone-900/80 border border-stone-700/80 rounded-xl mb-3 sm:mb-4">
+            <div className="px-2.5 py-2 sm:px-4 sm:py-2.5 min-w-0">
+              <p className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wide truncate">
+                Topics
+              </p>
+              <p className="text-base sm:text-xl font-bold text-white leading-tight mt-0.5">
+                {sortedTopics.length}
+              </p>
             </div>
-            <div className="bg-stone-900/80 border border-stone-700 rounded-xl p-3.5">
-              <p className="text-xs text-gray-400 uppercase tracking-wide">Questions Mapped</p>
-              <p className="text-2xl font-bold text-secondary mt-0.5">{totalMappedQuestions}</p>
+            <div className="px-2.5 py-2 sm:px-4 sm:py-2.5 min-w-0">
+              <p className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wide truncate">
+                Questions
+              </p>
+              <p className="text-base sm:text-xl font-bold text-secondary leading-tight mt-0.5">
+                {totalMappedQuestions}
+              </p>
             </div>
-            <div className="bg-stone-900/80 border border-stone-700 rounded-xl p-3.5">
-              <p className="text-xs text-gray-400 uppercase tracking-wide">#1 Highest Priority</p>
-              <p className="text-sm font-semibold text-white mt-1 truncate" title={sortedTopics[0]?.name}>
+            <div className="px-2.5 py-2 sm:px-4 sm:py-2.5 min-w-0">
+              <p className="text-[10px] sm:text-xs text-gray-400 uppercase tracking-wide truncate">
+                #1 Priority
+              </p>
+              <p
+                className="text-xs sm:text-sm font-semibold text-white leading-tight mt-1 truncate"
+                title={sortedTopics[0]?.name}
+              >
                 {sortedTopics[0]?.name}
               </p>
             </div>
@@ -285,21 +298,21 @@ export default function SubjectInsightsSection({
 
           {/* Search bar (when logged in) */}
           {isAuthenticated && (
-            <div className="relative mb-4 max-w-md">
+            <div className="relative mb-3 w-full sm:max-w-md">
               <input
                 type="search"
                 value={topicSearch}
                 onChange={(e) => setTopicSearch(e.target.value)}
                 placeholder="Search topic or past question..."
-                className="w-full pl-10 pr-4 py-2 text-sm rounded-full bg-stone-900 border border-stone-600 text-gray-100 placeholder-gray-400 focus:outline-none focus:border-secondary"
+                className="w-full pl-9 pr-3 py-1.5 sm:py-2 text-xs sm:text-sm rounded-lg sm:rounded-full bg-stone-900 border border-stone-600/80 text-gray-100 placeholder-gray-400 focus:outline-none focus:border-secondary"
               />
-              <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-2.5" />
+              <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 absolute left-3 top-2 sm:top-2.5" />
             </div>
           )}
 
           {/* Priority Topics List */}
-          <div className="space-y-3">
-            {visibleTopics.map((topic, idx) => {
+          <div className="space-y-2 sm:space-y-2.5">
+            {visibleTopics.map((topic) => {
               const rank = sortedTopics.findIndex((t) => t.id === topic.id) + 1;
               const isExpanded = Boolean(expandedTopics[topic.id]);
               const qCount = topic.pyq_frequency || topic.questions?.length || 0;
@@ -310,82 +323,81 @@ export default function SubjectInsightsSection({
               return (
                 <div
                   key={topic.id}
-                  className="bg-stone-900/75 border border-stone-700/90 rounded-xl overflow-hidden transition hover:border-stone-600"
+                  className="bg-stone-900/75 border border-stone-700/80 rounded-xl overflow-hidden transition hover:border-stone-600"
                 >
                   <button
                     type="button"
                     onClick={() => toggleTopic(topic.id)}
-                    className="w-full text-left p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="w-full text-left px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col gap-2 cursor-pointer"
                   >
-                    <div className="flex items-start gap-3 min-w-0">
-                      <span
-                        className={`shrink-0 inline-flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold ${
-                          rank <= 3
-                            ? 'bg-secondary text-primary-dark'
-                            : 'bg-stone-800 text-gray-300 border border-stone-600'
-                        }`}
-                      >
-                        #{rank}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-base font-semibold text-white">{topic.name}</h3>
-                          {rank <= 3 && (
-                            <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide rounded-full bg-secondary/20 text-secondary border border-secondary/30">
-                              High Priority
-                            </span>
-                          )}
-                          <span className={`px-2 py-0.5 text-[11px] font-medium rounded-full border ${diff.cls}`}>
-                            {diff.text}
-                          </span>
-                        </div>
-                        <div className="mt-2 w-full max-w-xs h-1.5 bg-stone-800 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-gradient-to-r from-primary to-secondary rounded-full"
-                            style={{ width: `${Math.max(8, pct)}%` }}
-                          />
-                        </div>
+                    {/* Top Row: Rank + Name + Question Count + Chevron */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span
+                          className={`shrink-0 inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-full text-[11px] sm:text-xs font-bold ${
+                            rank <= 3
+                              ? 'bg-secondary text-primary-dark'
+                              : 'bg-stone-800 text-gray-300 border border-stone-600'
+                          }`}
+                        >
+                          #{rank}
+                        </span>
+                        <h3 className="text-sm sm:text-base font-semibold text-white leading-snug truncate">
+                          {topic.name}
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                        <span className="px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold bg-stone-800 text-gray-100 border border-stone-700 whitespace-nowrap">
+                          {qCount} {qCount === 1 ? 'Q' : 'Qs'}
+                        </span>
+                        {isExpanded ? (
+                          <ChevronUp className="w-4 h-4 text-gray-400" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-gray-400" />
+                        )}
                       </div>
                     </div>
 
-                    <div className="flex items-center flex-wrap gap-2 sm:gap-3 pl-11 sm:pl-0 shrink-0">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-stone-800 text-white border border-stone-700">
-                        <FileText className="w-3.5 h-3.5 text-secondary" />
-                        {qCount} {qCount === 1 ? 'Question' : 'Questions'}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-stone-800 text-gray-300 border border-stone-700">
-                        Marks Wt: {topic.marks_weight}
-                      </span>
-                      {topic.estimated_time && (
-                        <span className="hidden md:inline-flex items-center gap-1 text-xs text-gray-400">
-                          <Clock className="w-3.5 h-3.5" />
-                          {topic.estimated_time}h
-                        </span>
-                      )}
-                      {isExpanded ? (
-                        <ChevronUp className="w-4 h-4 text-gray-400" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-gray-400" />
-                      )}
+                    {/* Second Row: Slim Priority Bar + Compact Inline Meta */}
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 pl-8 sm:pl-9">
+                      <div className="w-24 sm:w-36 h-1.5 bg-stone-800 rounded-full overflow-hidden shrink-0">
+                        <div
+                          className="h-full bg-gradient-to-r from-primary to-secondary rounded-full"
+                          style={{ width: `${Math.max(8, pct)}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] sm:text-xs text-gray-400">
+                        {rank <= 3 && (
+                          <span className="font-semibold text-secondary">High Priority</span>
+                        )}
+                        <span className={diff.cls}>{diff.text}</span>
+                        <span>Wt {topic.marks_weight}</span>
+                        {topic.estimated_time && (
+                          <span className="hidden sm:inline-flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {topic.estimated_time}h
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </button>
 
                   {isExpanded && (
-                    <div className="px-4 pb-4 pt-1 border-t border-stone-800 bg-stone-950/40">
+                    <div className="border-t border-stone-800 bg-stone-950/45">
                       {questionsList.length > 0 ? (
-                        <ul className="space-y-2.5 mt-2">
+                        <ul className="divide-y divide-stone-800/80">
                           {(isAuthenticated ? questionsList : questionsList.slice(0, 2)).map((q) => (
-                            <li
-                              key={q.id}
-                              className="p-3 rounded-lg bg-stone-900 border border-stone-800 text-sm text-gray-200 flex flex-col sm:flex-row sm:items-start justify-between gap-2"
-                            >
-                              <p className="leading-relaxed">{q.question_text}</p>
-                              <div className="flex items-center gap-2 shrink-0">
+                            <li key={q.id} className="px-3 py-2.5 sm:px-4 sm:py-3">
+                              <p className="text-[13px] sm:text-sm text-gray-200 leading-relaxed">
+                                {q.question_text}
+                              </p>
+                              <div className="mt-2 flex items-center justify-between gap-2">
                                 <span
-                                  className={`px-2 py-0.5 text-[11px] font-medium rounded-full ${
+                                  className={`px-2 py-0.5 text-[10px] sm:text-[11px] font-medium rounded-full border ${
                                     q.marks_type === 'long'
-                                      ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                                      : 'bg-sky-500/20 text-sky-300 border border-sky-500/30'
+                                      ? 'bg-purple-500/15 text-purple-300 border-purple-500/30'
+                                      : 'bg-sky-500/15 text-sky-300 border-sky-500/30'
                                   }`}
                                 >
                                   {q.marks_type_display || q.marks_type} · Wt {q.weight}
@@ -393,7 +405,7 @@ export default function SubjectInsightsSection({
                                 {q.resource?.slug && (
                                   <Link
                                     href={getResourceHref(q.resource.slug)}
-                                    className="text-xs text-secondary hover:underline whitespace-nowrap"
+                                    className="text-xs font-medium text-secondary hover:underline whitespace-nowrap"
                                   >
                                     View Paper →
                                   </Link>
@@ -402,12 +414,12 @@ export default function SubjectInsightsSection({
                             </li>
                           ))}
                           {!isAuthenticated && questionsList.length > 2 && (
-                            <li className="text-xs text-gray-400 pt-1">
-                              +{questionsList.length - 2} more question(s) in this topic —{' '}
+                            <li className="px-3 py-2 sm:px-4 text-xs text-gray-400">
+                              +{questionsList.length - 2} more question(s) —{' '}
                               <button
                                 type="button"
                                 onClick={() => setIsLoginModalOpen(true)}
-                                className="text-secondary hover:underline font-medium"
+                                className="text-secondary hover:underline font-medium cursor-pointer"
                               >
                                 login to view all
                               </button>
@@ -415,7 +427,7 @@ export default function SubjectInsightsSection({
                           )}
                         </ul>
                       ) : (
-                        <p className="text-xs text-gray-400 py-2">
+                        <p className="px-3 py-2.5 sm:px-4 text-xs text-gray-400">
                           Covered in syllabus — no mapped PYQ questions yet.
                         </p>
                       )}
@@ -428,42 +440,42 @@ export default function SubjectInsightsSection({
 
           {/* Blurred Preview + Login Gate for Unauthenticated Users */}
           {!isAuthenticated && lockedTopicsCount > 0 && (
-            <div className="relative mt-4">
-              <div className="space-y-3 blur-sm opacity-45 pointer-events-none select-none" aria-hidden="true">
+            <div className="relative mt-3">
+              <div className="space-y-2 blur-sm opacity-45 pointer-events-none select-none" aria-hidden="true">
                 {filteredTopics
                   .slice(FREE_TOPIC_PREVIEW_COUNT, FREE_TOPIC_PREVIEW_COUNT + 2)
                   .map((topic, idx) => (
                     <div
                       key={topic.id}
-                      className="bg-stone-900/75 border border-stone-700 rounded-xl p-4 flex items-center justify-between"
+                      className="bg-stone-900/75 border border-stone-700 rounded-xl px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-2"
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center justify-center w-8 h-8 rounded-full text-xs font-bold bg-stone-800 text-gray-300">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[11px] font-bold bg-stone-800 text-gray-300 shrink-0">
                           #{FREE_TOPIC_PREVIEW_COUNT + idx + 1}
                         </span>
-                        <span className="text-base font-semibold text-white">{topic.name}</span>
+                        <span className="text-sm font-semibold text-white truncate">{topic.name}</span>
                       </div>
-                      <span className="text-xs text-gray-300">
-                        {topic.pyq_frequency || 0} Questions · Wt {topic.marks_weight}
+                      <span className="text-xs text-gray-300 shrink-0">
+                        {topic.pyq_frequency || 0} Qs · Wt {topic.marks_weight}
                       </span>
                     </div>
                   ))}
               </div>
 
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-stone-900/75 backdrop-blur-[2px] rounded-xl p-5 text-center border border-stone-700">
-                <div className="inline-flex items-center gap-2 text-secondary text-sm font-semibold mb-1.5">
-                  <Lock className="w-4 h-4" />
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-stone-900/80 backdrop-blur-[2px] rounded-xl p-4 text-center border border-stone-700">
+                <div className="inline-flex items-center gap-1.5 text-secondary text-xs sm:text-sm font-semibold mb-1">
+                  <Lock className="w-3.5 h-3.5" />
                   <span>+{lockedTopicsCount} More Priority Topics Locked</span>
                 </div>
-                <p className="text-gray-300 text-sm mb-4 max-w-md">
-                  Sign in for free to unlock all {sortedTopics.length} priority-ranked topics, full question bank ({totalMappedQuestions} questions), and search.
+                <p className="text-gray-300 text-xs sm:text-sm mb-3 max-w-md">
+                  Sign in for free to unlock all {sortedTopics.length} priority-ranked topics &amp; {totalMappedQuestions} past questions.
                 </p>
                 <button
                   type="button"
                   onClick={() => setIsLoginModalOpen(true)}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-secondary text-primary-dark font-semibold text-sm hover:opacity-90 transition shadow-lg"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-primary-dark font-semibold text-xs sm:text-sm hover:opacity-90 transition shadow-lg cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4" />
+                  <Sparkles className="w-3.5 h-3.5" />
                   <span>Login to Unlock Full PYQ Analysis</span>
                 </button>
               </div>
