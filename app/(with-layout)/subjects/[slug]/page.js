@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getSubjectBySlug, getResources } from '@/services/apiService';
+import { getSubjectBySlug, getResources, getSubjectPyqAnalysis } from '@/services/apiService';
 import SubjectDetailPageClient from './SubjectDetailPageClient';
 
 // Constants for Metadata
@@ -57,10 +57,11 @@ export default async function SubjectDetailPageServer({ params }) {
   const { slug } = await params;
 
   try {
-    // 1. Fetch Subject and Resources in parallel for maximum speed
-    const [subjectResponse, resourcesResponse] = await Promise.all([
+    // 1. Fetch Subject, Resources, and PYQ Analysis in parallel for maximum speed
+    const [subjectResponse, resourcesResponse, pyqAnalysisResponse] = await Promise.all([
       getSubjectBySlug(slug),
-      getResources(1, 100, { subject_slug: slug })
+      getResources(1, 100, { subject_slug: slug }),
+      getSubjectPyqAnalysis(slug),
     ]);
 
     // 2. Handle Subject 404/Error -> 404 only on real 404; rethrow transient errors so ISR keeps stale cache
@@ -120,7 +121,8 @@ export default async function SubjectDetailPageServer({ params }) {
         />
         <SubjectDetailPageClient 
           subject={subject} 
-          resources={resources} 
+          resources={resources}
+          pyqAnalysis={pyqAnalysisResponse?.data || []}
         />
       </>
     );

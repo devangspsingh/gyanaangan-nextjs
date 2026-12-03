@@ -87,6 +87,21 @@ export const getSubjectBySlug = cache(async (slug) => {
   }
 });
 
+export const getSubjectPyqAnalysis = cache(async (slug) => {
+  try {
+    const response = typeof window === 'undefined'
+      ? await axios.get(getFullUrl(`/subjects/${slug}/pyq_analysis/`), { timeout: SERVER_REQUEST_TIMEOUT })
+      : await api.get(`/subjects/${slug}/pyq_analysis/`);
+    return { data: Array.isArray(response.data) ? response.data : [], error: false, status: response.status };
+  } catch (error) {
+    const status = error.response?.status || 500;
+    if (status !== 404) {
+      console.warn(`Error fetching PYQ analysis for ${slug} (status ${status}):`, error.message);
+    }
+    return { data: [], error: true, status };
+  }
+});
+
 export const getResources = cache(async (page = 1, pageSize = 9, params = {}) => { 
   // Ensure params are spread correctly, not nested.
   return handleApiResponse(api.get(getFullUrl('/resources/'), { params: { page, page_size: pageSize, ...params } }));

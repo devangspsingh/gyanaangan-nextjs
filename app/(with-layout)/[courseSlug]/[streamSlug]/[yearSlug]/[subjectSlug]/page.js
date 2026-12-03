@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getSubjectBySlug, getResources, getSpecialPageData } from '../../../../../../services/apiService';
+import { getSubjectBySlug, getResources, getSpecialPageData, getSubjectPyqAnalysis } from '../../../../../../services/apiService';
 import SubjectResourcesClient from '../../../../../../components/SubjectResourcesClient';
+import SubjectInsightsSection from '../../../../../../components/SubjectInsightsSection';
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -66,10 +67,11 @@ export default async function NestedSubjectDetailPage({ params }) {
 
   try {
     // Fetch all data in parallel
-    const [subjectResponse, resourcesResponse, parentDataResponse] = await Promise.all([
+    const [subjectResponse, resourcesResponse, parentDataResponse, pyqAnalysisResponse] = await Promise.all([
       getSubjectBySlug(subjectSlug),
       getResources(1, 100, { subject_slug: subjectSlug }),
-      getSpecialPageData(courseSlug, streamSlug, yearSlug)
+      getSpecialPageData(courseSlug, streamSlug, yearSlug),
+      getSubjectPyqAnalysis(subjectSlug),
     ]);
 
     // Handle subject error -> 404 only on real 404; rethrow transient errors so ISR keeps stale cache
@@ -198,11 +200,18 @@ export default async function NestedSubjectDetailPage({ params }) {
           </BreadcrumbList>
         </Breadcrumb>
 
-        <header className="mb-8">
+        <header className="mb-6">
           <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">{subject.name}</h1>
           {subject.common_name && <p className="text-lg text-gray-400 mb-1">({subject.common_name})</p>}
           {subject.description && <p className="text-gray-300 mt-2 leading-relaxed">{subject.description}</p>}
         </header>
+        <SubjectInsightsSection
+          subject={subject}
+          pyqAnalysis={pyqAnalysisResponse?.data || []}
+          courseSlug={courseSlug}
+          streamSlug={streamSlug}
+          yearSlug={yearSlug}
+        />
         <AdContainer>
           <AdUnit data-ad-slot='7707469085' />
         </AdContainer>

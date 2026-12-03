@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ResourceCard from '@/components/ResourceCard';
+import SubjectInsightsSection from '@/components/SubjectInsightsSection';
 import { MagnifyingGlassIcon, FunnelIcon } from '@heroicons/react/20/solid';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -18,7 +19,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { AdContainer } from '@/components/blog/AdContainer';
 import { AdUnit } from '@/components/blog/AdUnit';
 
-export default function SubjectDetailPageClient({ subject, resources = [] }) {
+export default function SubjectDetailPageClient({ subject, resources = [], pyqAnalysis = [] }) {
     // No useEffect or API calls here anymore! 
     // Data is passed in fully ready from the server.
 
@@ -104,11 +105,13 @@ export default function SubjectDetailPageClient({ subject, resources = [] }) {
                 </BreadcrumbList>
             </Breadcrumb>
 
-            <header className="mb-8">
+            <header className="mb-6">
                 <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">{subject.name}</h1>
                 {subject.common_name && <p className="text-lg text-gray-400 mb-1">({subject.common_name})</p>}
                 {subject.description && <p className="text-gray-300 mt-2 leading-relaxed">{subject.description}</p>}
             </header>
+
+            <SubjectInsightsSection subject={subject} pyqAnalysis={pyqAnalysis} />
 
             <AdContainer>
                 <AdUnit data-ad-slot='7707469085' />
