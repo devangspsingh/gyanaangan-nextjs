@@ -14,7 +14,6 @@ import {
   ChevronUp,
   Lock,
   Sparkles,
-  Clock,
   Search,
   X,
 } from 'lucide-react';
@@ -373,12 +372,6 @@ export default function SubjectInsightsSection({
                         )}
                         <span className={diff.cls}>{diff.text}</span>
                         <span>Wt {topic.marks_weight}</span>
-                        {topic.estimated_time && (
-                          <span className="hidden sm:inline-flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {topic.estimated_time}h
-                          </span>
-                        )}
                       </div>
                     </div>
                   </button>
