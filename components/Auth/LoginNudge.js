@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { GoogleLogin } from '@react-oauth/google';
 import LoginDialog from './LoginDialog'; // Reusing the wrapper
 import AnalyticsService from '@/services/analyticsService';
+import { GA_EVENTS, trackGAEvent } from '@/lib/gaEvents';
 import api from '@/lib/axiosInstance';
 import toast from 'react-hot-toast';
 
@@ -104,6 +105,10 @@ export default function LoginNudge() {
 
             const { user, access, refresh } = backendResponse.data;
             login(user, access, refresh);
+            trackGAEvent(GA_EVENTS.LOGIN_SUCCESS, {
+                login_source: canClose ? 'login_nudge' : 'force_login',
+                path: pathname,
+            });
             toast.success('Welcome back!', { id: toastId });
             setOpen(false);
 

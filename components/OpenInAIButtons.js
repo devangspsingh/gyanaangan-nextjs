@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import LoginDialog from '@/components/Auth/LoginDialog';
 import api_client from '@/lib/axiosInstance';
 import { trackEvent } from '@/services/analyticsService';
+import { GA_EVENTS, trackGAEvent } from '@/lib/gaEvents';
 
 const SITE_URL = 'https://gyanaangan.in';
 const MAX_URL_ENCODED_QUERY_LENGTH = 5500;
@@ -209,19 +210,17 @@ export default function OpenInAIButtons({ resource }) {
     // 1. GyanAangan backend tracking
     trackEvent('click', metadata, slug);
 
-    // 2. Google Analytics 4 (gtag)
-    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
-      window.gtag('event', 'open_in_ai', {
-        ai_provider: providerId,
-        placement: 'actions_sidebar',
-        blocked_by_login: blockedByLogin,
-        resource_slug: slug,
-        resource_name: resource?.name || '',
-        subject_name: resource?.subject_name || '',
-        resource_type: resource?.resource_type || '',
-        exam_type: resource?.exam_type || '',
-      });
-    }
+    // 2. Google Analytics 4 (client-side only)
+    trackGAEvent(GA_EVENTS.OPEN_IN_AI, {
+      ai_provider: providerId,
+      placement: 'actions_sidebar',
+      blocked_by_login: blockedByLogin,
+      resource_slug: slug,
+      resource_name: resource?.name,
+      subject_name: resource?.subject_name,
+      resource_type: resource?.resource_type,
+      exam_type: resource?.exam_type,
+    });
   };
 
   const buildUtmQuery = () => {
@@ -242,6 +241,12 @@ export default function OpenInAIButtons({ resource }) {
 
     if (!isAuthenticated) {
       trackAIEvent(action, label, true);
+      trackGAEvent(GA_EVENTS.LOGIN_PROMPT_OPEN, {
+        login_source: 'ai_prompt_gate',
+        ai_provider: action,
+        resource_slug: resource?.slug,
+        subject_name: resource?.subject_name,
+      });
       setIsLoginModalOpen(true);
       toast.error('Please login to use AI study tools');
       return;
@@ -293,6 +298,11 @@ export default function OpenInAIButtons({ resource }) {
       const backendResponse = await api_client.post('/auth/google/', { id_token: idToken });
       const { user: loggedInUser, access, refresh } = backendResponse.data;
       setAuthState(loggedInUser, access, refresh);
+      trackGAEvent(GA_EVENTS.LOGIN_SUCCESS, {
+        login_source: 'ai_prompt_gate',
+        resource_slug: resource?.slug,
+        subject_name: resource?.subject_name,
+      });
       toast.success('Logged in! You can now solve this PYQ with AI.');
       setIsLoginModalOpen(false);
     } catch (err) {

@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import LoginDialog from '@/components/Auth/LoginDialog';
 import { GoogleLogin } from '@react-oauth/google';
 import api from '@/lib/axiosInstance';
 import toast from 'react-hot-toast';
+import { GA_EVENTS, trackGAEvent } from '@/lib/gaEvents';
 import {
   BookOpen,
   BarChart3,
@@ -38,6 +39,7 @@ export default function SubjectInsightsSection({
   const [expandedTopics, setExpandedTopics] = useState({});
   const [topicSearch, setTopicSearch] = useState('');
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const loginTriggerRef = useRef('pyq_analysis_gate');
 
   const hasSyllabus = Boolean(subject?.syllabus_text && subject.syllabus_text.trim());
   const hasPyqAnalysis = Array.isArray(pyqAnalysis) && pyqAnalysis.length > 0;
@@ -70,11 +72,50 @@ export default function SubjectInsightsSection({
   }
 
   const togglePanel = (panel) => {
-    setActivePanel((prev) => (prev === panel ? null : panel));
+    setActivePanel((prev) => {
+      const next = prev === panel ? null : panel;
+      if (next === 'syllabus') {
+        trackGAEvent(GA_EVENTS.VIEW_SYLLABUS, {
+          subject_slug: subject?.slug,
+          subject_name: subject?.name,
+          is_authenticated: isAuthenticated,
+        });
+      } else if (next === 'pyq') {
+        trackGAEvent(GA_EVENTS.VIEW_PYQ_ANALYSIS, {
+          subject_slug: subject?.slug,
+          subject_name: subject?.name,
+          topics_count: sortedTopics.length,
+          is_authenticated: isAuthenticated,
+        });
+      }
+      return next;
+    });
   };
 
-  const toggleTopic = (topicId) => {
-    setExpandedTopics((prev) => ({ ...prev, [topicId]: !prev[topicId] }));
+  const toggleTopic = (topic) => {
+    const topicId = topic.id;
+    setExpandedTopics((prev) => {
+      const nextExpanded = !prev[topicId];
+      if (nextExpanded) {
+        trackGAEvent(GA_EVENTS.PYQ_TOPIC_EXPAND, {
+          subject_slug: subject?.slug,
+          subject_name: subject?.name,
+          topic_name: topic.name,
+          is_authenticated: isAuthenticated,
+        });
+      }
+      return { ...prev, [topicId]: nextExpanded };
+    });
+  };
+
+  const openLoginGate = (source) => {
+    loginTriggerRef.current = source;
+    trackGAEvent(GA_EVENTS.LOGIN_PROMPT_OPEN, {
+      login_source: source,
+      subject_slug: subject?.slug,
+      subject_name: subject?.name,
+    });
+    setIsLoginModalOpen(true);
   };
 
   const getResourceHref = (resSlug) => {
@@ -95,6 +136,11 @@ export default function SubjectInsightsSection({
       const backendResponse = await api.post('/auth/google/', { id_token: idToken });
       const { user: loggedInUser, access, refresh } = backendResponse.data;
       await setAuthState(loggedInUser, access, refresh);
+      trackGAEvent(GA_EVENTS.LOGIN_SUCCESS, {
+        login_source: loginTriggerRef.current,
+        subject_slug: subject?.slug,
+        subject_name: subject?.name,
+      });
       toast.success('Logged in! Full Syllabus & PYQ Analysis unlocked.');
       setIsLoginModalOpen(false);
     } catch (error) {
@@ -226,7 +272,7 @@ export default function SubjectInsightsSection({
                 </p>
                 <button
                   type="button"
-                  onClick={() => setIsLoginModalOpen(true)}
+                  onClick={() => openLoginGate('syllabus_gate')}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-primary-dark font-semibold text-xs sm:text-sm hover:opacity-90 transition shadow-lg cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -326,7 +372,7 @@ export default function SubjectInsightsSection({
                 >
                   <button
                     type="button"
-                    onClick={() => toggleTopic(topic.id)}
+                    onClick={() => toggleTopic(topic)}
                     className="w-full text-left px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col gap-2 cursor-pointer"
                   >
                     {/* Top Row: Rank + Name + Question Count + Chevron */}
@@ -411,7 +457,7 @@ export default function SubjectInsightsSection({
                               +{questionsList.length - 2} more question(s) —{' '}
                               <button
                                 type="button"
-                                onClick={() => setIsLoginModalOpen(true)}
+                                onClick={() => openLoginGate('pyq_analysis_gate')}
                                 className="text-secondary hover:underline font-medium cursor-pointer"
                               >
                                 login to view all
@@ -465,7 +511,7 @@ export default function SubjectInsightsSection({
                 </p>
                 <button
                   type="button"
-                  onClick={() => setIsLoginModalOpen(true)}
+                  onClick={() => openLoginGate('pyq_analysis_gate')}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-secondary text-primary-dark font-semibold text-xs sm:text-sm hover:opacity-90 transition shadow-lg cursor-pointer"
                 >
                   <Sparkles className="w-3.5 h-3.5" />

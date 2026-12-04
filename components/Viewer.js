@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogClose } from "
 import { ArrowsPointingOutIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { AdUnit } from '@/components/blog/AdUnit';
 import { trackEvent } from '@/services/analyticsService';
+import { GA_EVENTS, trackGAEvent } from '@/lib/gaEvents';
 import api from '@/lib/axiosInstance';
 
 // Check if an S3/MinIO presigned URL is expired or expiring within 10 minutes
@@ -196,6 +197,12 @@ const GoogleDocsViewer = ({ resourceViewUrl, resource }) => {
                     click_target: "Full Screen Viewer",
                     resource_slug: resource.slug
                   }, resource.slug);
+                  trackGAEvent(GA_EVENTS.VIEWER_FULLSCREEN, {
+                    resource_slug: resource.slug,
+                    resource_name: resource.name,
+                    resource_type: resource.resource_type,
+                    subject_name: resource.subject_name,
+                  });
                 }
               }}
             >

@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 
 import { trackEvent } from '@/services/analyticsService';
+import { GA_EVENTS, trackGAEvent } from '@/lib/gaEvents';
 import { isUrlExpired } from '@/components/Viewer';
 import OpenInAIButtons from '@/components/OpenInAIButtons';
 
@@ -25,6 +26,7 @@ export default function ResourceActionsClient({ resource }) {
   const [canEdit, setCanEdit] = useState(Boolean(resource?.can_edit));
   const [downloadUrl, setDownloadUrl] = useState(resource?.download_url || null);
   const fetchedResourceRef = useRef(null);
+  const loginTriggerRef = useRef('resource_actions');
 
   // Sync initial state and client-side permissions
   useEffect(() => {
@@ -87,6 +89,17 @@ export default function ResourceActionsClient({ resource }) {
 
   const handleSaveToggle = async () => {
     if (!isAuthenticated) {
+      loginTriggerRef.current = 'save_gate';
+      trackGAEvent(GA_EVENTS.RESOURCE_SAVE, {
+        blocked_by_login: true,
+        resource_slug: resource?.slug,
+        resource_name: resource?.name,
+        resource_type: resource?.resource_type,
+      });
+      trackGAEvent(GA_EVENTS.LOGIN_PROMPT_OPEN, {
+        login_source: 'save_gate',
+        resource_slug: resource?.slug,
+      });
       setIsLoginModalOpen(true);
       return;
     }
@@ -97,6 +110,13 @@ export default function ResourceActionsClient({ resource }) {
     if (!response.error) {
       setCurrentIsSaved(response.data.saved);
       setResourceSaved?.(resource.slug, response.data.saved);
+      trackGAEvent(GA_EVENTS.RESOURCE_SAVE, {
+        saved: response.data.saved,
+        blocked_by_login: false,
+        resource_slug: resource.slug,
+        resource_name: resource.name,
+        resource_type: resource.resource_type,
+      });
       toast.success(response.data.saved ? 'Resource saved!' : 'Resource unsaved.');
     } else {
       toast.error(response.data?.detail || 'Failed to update save status.');
@@ -112,17 +132,40 @@ export default function ResourceActionsClient({ resource }) {
           text: resource.description || `Check out this resource: ${resource.name}`,
           url: window.location.href,
         });
+        trackGAEvent(GA_EVENTS.RESOURCE_SHARE, {
+          method: 'native_share',
+          resource_slug: resource.slug,
+          resource_name: resource.name,
+          resource_type: resource.resource_type,
+        });
       } catch (error) {
         if (error.name !== 'AbortError') toast.error('Error sharing');
       }
     } else {
       navigator.clipboard.writeText(window.location.href);
+      trackGAEvent(GA_EVENTS.RESOURCE_SHARE, {
+        method: 'clipboard',
+        resource_slug: resource?.slug,
+        resource_name: resource?.name,
+        resource_type: resource?.resource_type,
+      });
       toast.success('Link copied to clipboard!');
     }
   };
 
   const handleDownload = async () => {
     if (!isAuthenticated) {
+      loginTriggerRef.current = 'download_gate';
+      trackGAEvent(GA_EVENTS.RESOURCE_DOWNLOAD, {
+        blocked_by_login: true,
+        resource_slug: resource?.slug,
+        resource_name: resource?.name,
+        resource_type: resource?.resource_type,
+      });
+      trackGAEvent(GA_EVENTS.LOGIN_PROMPT_OPEN, {
+        login_source: 'download_gate',
+        resource_slug: resource?.slug,
+      });
       setIsLoginModalOpen(true);
       toast.error('Please login to download resources');
       return;
@@ -133,6 +176,14 @@ export default function ResourceActionsClient({ resource }) {
       resource_type: resource?.resource_type,
       resource_slug: resource?.slug
     }, resource?.slug);
+
+    trackGAEvent(GA_EVENTS.RESOURCE_DOWNLOAD, {
+      blocked_by_login: false,
+      resource_slug: resource?.slug,
+      resource_name: resource?.name,
+      resource_type: resource?.resource_type,
+      subject_name: resource?.subject_name,
+    });
 
     const targetUrl = downloadUrl || resource?.download_url;
     if (targetUrl && !isUrlExpired(targetUrl)) {
@@ -161,6 +212,11 @@ export default function ResourceActionsClient({ resource }) {
       const backendResponse = await api_client.post('/auth/google/', { id_token: idToken });
       const { user: loggedInUser, access, refresh } = backendResponse.data;
       setAuthState(loggedInUser, access, refresh);
+      trackGAEvent(GA_EVENTS.LOGIN_SUCCESS, {
+        login_source: loginTriggerRef.current,
+        resource_slug: resource?.slug,
+        subject_name: resource?.subject_name,
+      });
       toast.success('Logged in successfully!');
       setIsLoginModalOpen(false);
     } catch (err) {
